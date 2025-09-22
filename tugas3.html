@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen Produk Toko</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-right: 10px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-hapus {
+            background-color: #e74c3c;
+        }
+        
+        .btn-hapus:hover {
+            background-color: #c0392b;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .stok-warning {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .success-message {
+            color: #27ae60;
+            background-color: #d5f4e6;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            background-color: #fadbd8;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>🛒 Sistem Manajemen Produk Toko Online</h1>
+    
+    <!-- Form Tambah Produk -->
+    <div class="container">
+        <h2>Tambah Produk Baru</h2>
+        <div id="successMessage" class="success-message"></div>
+        <div id="errorMessage" class="error-message"></div>
+        
+        <div class="form-group">
+            <label for="namaProduk">Nama Produk:</label>
+            <input type="text" id="namaProduk" placeholder="Contoh: Laptop, Mouse, dll.">
+        </div>
+        
+        <div class="form-group">
+            <label for="hargaProduk">Harga Produk (Rp):</label>
+            <input type="number" id="hargaProduk" placeholder="Contoh: 7000000" min="0">
+        </div>
+        
+        <div class="form-group">
+            <label for="stokProduk">Stok Produk:</label>
+            <input type="number" id="stokProduk" placeholder="Contoh: 10" min="0">
+        </div>
+        
+        <button onclick="tambahProduk()">➕ Tambah Produk</button>
+    </div>
+    
+    <!-- Daftar Produk -->
+    <div class="container">
+        <h2>Daftar Produk Toko</h2>
+        <button onclick="tampilkanProduk()">🔄 Refresh Daftar</button>
+        
+        <div id="daftarProduk">
+            <!-- Data produk akan ditampilkan di sini oleh JavaScript -->
+            <p>Sedang memuat data produk...</p>
+        </div>
+    </div>
+
+    <script>
+        // Data produk toko disimpan dalam array
+        // Saya simpan di localStorage agar data tetap ada meski halaman di-refresh
+        let produkToko = JSON.parse(localStorage.getItem('produkToko')) || [
+            {id: 1, nama: "Laptop", harga: 7000000, stok: 5},
+            {id: 2, nama: "Mouse", harga: 200000, stok: 10},
+            {id: 3, nama: "Keyboard", harga: 350000, stok: 7}
+        ];
+        
+        // Fungsi untuk menyimpan data ke localStorage
+        function simpanData() {
+            localStorage.setItem('produkToko', JSON.stringify(produkToko));
+        }
+        
+        // Fungsi untuk menambahkan produk baru
+        function tambahProduk() {
+            const nama = document.getElementById('namaProduk').value;
+            const harga = parseInt(document.getElementById('hargaProduk').value);
+            const stok = parseInt(document.getElementById('stokProduk').value);
+            
+            // Validasi input
+            if (!nama || isNaN(harga) || isNaN(stok) || harga < 0 || stok < 0) {
+                showError('Harap isi semua field dengan benar!');
+                return;
+            }
+            
+            // Cari ID terbesar untuk membuat ID baru
+            let idBaru = 1;
+            if (produkToko.length > 0) {
+                idBaru = Math.max(...produkToko.map(p => p.id)) + 1;
+            }
+            
+            // Tambahkan produk baru ke array
+            produkToko.push({
+                id: idBaru,
+                nama: nama,
+                harga: harga,
+                stok: stok
+            });
+            
+            // Simpan data dan refresh tampilan
+            simpanData();
+            tampilkanProduk();
+            
+            // Tampilkan pesan sukses dan reset form
+            showSuccess(`Produk "${nama}" berhasil ditambahkan!`);
+            document.getElementById('namaProduk').value = '';
+            document.getElementById('hargaProduk').value = '';
+            document.getElementById('stokProduk').value = '';
+        }
+        
+        // Fungsi untuk menghapus produk berdasarkan ID
+        function hapusProduk(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
+                const index = produkToko.findIndex(p => p.id === id);
+                
+                if (index !== -1) {
+                    const namaProduk = produkToko[index].nama;
+                    produkToko.splice(index, 1);
+                    simpanData();
+                    tampilkanProduk();
+                    showSuccess(`Produk "${namaProduk}" berhasil dihapus!`);
+                }
+            }
+        }
+        
+        // Fungsi untuk menampilkan daftar produk
+        function tampilkanProduk() {
+            const daftarElement = document.getElementById('daftarProduk');
+            
+            if (produkToko.length === 0) {
+                daftarElement.innerHTML = '<p>Tidak ada produk di toko.</p>';
+                return;
+            }
+            
+            // Buat tabel untuk menampilkan produk
+            let html = `
+                <table>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nama Produk</th>
+                        <th>Harga (Rp)</th>
+                        <th>Stok</th>
+                        <th>Aksi</th>
+                    </tr>
+            `;
+            
+            // Loop melalui setiap produk dan buat baris tabel
+            produkToko.forEach(produk => {
+                const stokClass = produk.stok < 3 ? 'stok-warning' : '';
+                html += `
+                    <tr>
+                        <td>${produk.id}</td>
+                        <td>${produk.nama}</td>
+                        <td>${produk.harga.toLocaleString('id-ID')}</td>
+                        <td class="${stokClass}">${produk.stok}</td>
+                        <td>
+                            <button class="btn-hapus" onclick="hapusProduk(${produk.id})">
+                                🗑️ Hapus
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += '</table>';
+            daftarElement.innerHTML = html;
+        }
+        
+        // Fungsi untuk menampilkan pesan sukses
+        function showSuccess(message) {
+            const successElement = document.getElementById('successMessage');
+            successElement.textContent = message;
+            successElement.style.display = 'block';
+            
+            // Sembunyikan pesan setelah 3 detik
+            setTimeout(() => {
+                successElement.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Fungsi untuk menampilkan pesan error
+        function showError(message) {
+            const errorElement = document.getElementById('errorMessage');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+            
+            // Sembunyikan pesan setelah 3 detik
+            setTimeout(() => {
+                errorElement.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Tampilkan produk saat halaman pertama kali dimuat
+        document.addEventListener('DOMContentLoaded', function() {
+            tampilkanProduk();
+        });
+    </script>
+</body>
+</html>
